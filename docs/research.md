@@ -93,17 +93,17 @@ Envoy 를 쓰는 것은 스택상으로도 자연스럽다. Istio 의 데이터�
 차이가 나는 지점은 대개 측정 조건이다.
 
 - **커넥션 재사용 여부.** gRPC 채널은 커넥션을 유지하는데 REST 쪽 keep-alive 를 끄면 REST 에 핸드셰이크 비용이 반복 계상된다. 반대로 부하 도구에서 가상 사용자마다 gRPC 채널을 새로 만들면 gRPC 가 불리해진다.
-- **워밍업.** JVM 에서 첫 호출은 클래스 로딩과 JIT 미적용 상태다. 이 랩의 첫 관측에서 gRPC 최초 호출이 REST 대비 3 배 느리게 나왔다 ([benchmark-design.md](benchmark-design.md) 참조).
+- **워밍업.** JVM 에서 첫 호출은 클래스 로딩과 JIT 미적용 상태다. 이 실험의 첫 관측에서 gRPC 최초 호출이 REST 대비 3 배 느리게 나왔다 ([benchmark-design.md](benchmark-design.md) 참조).
 - **페이로드 크기.** 필드 몇 개짜리 응답에서는 직렬화 비용 자체가 작아 차이가 묻힌다.
 - **DB 유무.** DB 왕복이 수 밀리초면 프로토콜 오버헤드 차이는 상대적으로 미미해진다.
 
-그래서 이 랩은 조건을 명시하고, 조건별 수치를 따로 보고한다.
+그래서 이 실험은 조건을 명시하고, 조건별 수치를 따로 보고한다.
 
 ## 4. 서비스 메시가 있어도 게이트웨이는 중복이 아니다
 
 Envoy 에 `grpc_json_transcoder` 내장 필터가 있어 grpc-gateway 와 기능상 같은 일을 한다. 서비스 메시(Istio)의 데이터플레인이 Envoy 이므로, 메시를 쓰는 환경에서 게이트웨이를 따로 두면 프록시가 둘인 중복처럼 보인다.
 
-**중복이 아니다. 계층이 다르다.** grpc-gateway 는 프록시가 아니라 **빌드 시 생성되는 코드**다. Go 에서는 게이트웨이 mux 를 gRPC 서버와 같은 바이너리에 컴파일하는 것이 표준 패턴이고, 두 goroutine 이 한 프로세스에서 포트를 나눠 연다. 배포 단위가 늘지 않는다. 이 랩이 Go 프로세스를 따로 띄운 것은 애플리케이션이 Java 라서 선택지가 없었기 때문이다.
+**중복이 아니다. 계층이 다르다.** grpc-gateway 는 프록시가 아니라 **빌드 시 생성되는 코드**다. Go 에서는 게이트웨이 mux 를 gRPC 서버와 같은 바이너리에 컴파일하는 것이 표준 패턴이고, 두 goroutine 이 한 프로세스에서 포트를 나눠 연다. 배포 단위가 늘지 않는다. 이 실험이 Go 프로세스를 따로 띄운 것은 애플리케이션이 Java 라서 선택지가 없었기 때문이다.
 
 | | grpc-gateway | Envoy transcoder |
 |---|---|---|
@@ -121,6 +121,6 @@ Envoy 에 `grpc_json_transcoder` 내장 필터가 있어 grpc-gateway 와 기능
 
 **그럼 메시는 왜 두는가.** 트랜스코딩과 무관하게 gRPC 자체가 메시를 필요로 한다. HTTP/2 는 커넥션을 오래 유지하며 다중화하므로 L4 로드밸런싱은 커넥션 단위가 되어 백엔드 편중이 생긴다. Envoy 가 요청 단위 L7 밸런싱으로 이를 푼다. 여기에 mTLS·재시도·타임아웃·관측이 붙는다. **역할이 겹치는 것이 아니라 기능 하나만 양쪽에 있고, 그중 인프라 쪽을 안 쓰는 구성이다.**
 
-참고로 이 랩이 Envoy 를 넣은 목적은 트랜스코딩이 아니다. 직접 구현한 grpc-web 프록시가 표준과 같은 프레임을 내는지 대조하는 용도다.
+참고로 이 실험이 Envoy 를 넣은 목적은 트랜스코딩이 아니다. 직접 구현한 grpc-web 프록시가 표준과 같은 프레임을 내는지 대조하는 용도다.
 
 출처: [Envoy grpc_json_transcoder](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/grpc_json_transcoder_filter) · [grpc-gateway 튜토리얼](https://grpc-ecosystem.github.io/grpc-gateway/docs/tutorials/adding_annotations/) · [tetratelabs/istio-tools grpc-transcoder](https://github.com/tetratelabs/istio-tools/blob/master/grpc-transcoder/README.md) · [Istio 1.9 upgrade notes](https://istio.io/latest/news/releases/1.9.x/announcing-1.9/upgrade-notes/) · [istio#18371](https://github.com/istio/istio/issues/18371)

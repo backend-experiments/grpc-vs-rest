@@ -19,7 +19,7 @@ import org.springframework.web.service.invoker.HttpServiceProxyFactory;
  * 계상되어 비교가 성립하지 않는다. gRPC 는 채널 하나로 커넥션을 유지하며 여러 요청을 멀티플렉싱하므로, REST 쪽도 keep-alive 와 풀 재사용을 보장한 뒤
  * 측정해야 한다.
  *
- * <p>이 랩에서 확인하려는 것은 "프로토콜 차이"이지 "설정을 덜 한 REST" 가 아니다.
+ * <p>이 실험에서 확인하려는 것은 "프로토콜 차이"이지 "설정을 덜 한 REST" 가 아니다.
  */
 @Configuration
 public class ProfileHttpClientConfig {

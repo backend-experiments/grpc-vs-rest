@@ -66,7 +66,7 @@ func main() {
 }
 
 // withCORS 는 브라우저 관측 페이지(다른 포트에서 서빙)가 호출할 수 있게 한다.
-// 로컬 랩 전용이므로 모든 오리진을 허용한다.
+// 로컬 실험 전용이므로 모든 오리진을 허용한다.
 func withCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")

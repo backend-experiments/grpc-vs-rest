@@ -7,7 +7,7 @@ import spock.lang.Specification
 /**
  * 전송 방식 선택이 조건문이 아니라 구현 선택으로 표현되는지 검증한다.
  *
- * 이 랩의 비교가 성립하는 전제이기도 하다. REST 와 gRPC 가 같은 유스케이스를 통과해야
+ * 이 실험의 비교가 성립하는 전제이기도 하다. REST 와 gRPC 가 같은 유스케이스를 통과해야
  * 측정된 차이를 전송 방식 차이로 읽을 수 있다.
  */
 class IdentityQueryServiceSpec extends Specification {

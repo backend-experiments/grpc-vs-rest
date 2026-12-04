@@ -16,7 +16,7 @@ buildCache {
   }
 }
 
-rootProject.name = 'grpc-vs-rest-lab'
+rootProject.name = 'grpc-vs-rest'
 
 // proto — .proto SSOT + Java 스텁 생성
 include 'proto'

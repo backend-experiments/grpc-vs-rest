@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 랩 전체 종료. 포트 기준으로 리스너만 내린다.
+# 실험 전체 종료. 포트 기준으로 리스너만 내린다.
 set -uo pipefail
 cd "$(dirname "$0")"
 
