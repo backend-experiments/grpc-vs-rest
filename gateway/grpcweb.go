@@ -84,7 +84,7 @@ func (h *grpcWebHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		contentType = contentTypeText
 	}
 	w.Header().Set("Content-Type", contentType)
-	// 브라우저가 gRPC 상태를 읽을 수 있게 헤더로도 노출한다.
+	// 프록시를 경유한 응답임을 표시한다.
 	w.Header().Set("X-Served-By", "grpc-web-proxy")
 
 	var out []byte

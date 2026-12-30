@@ -73,7 +73,7 @@ func withCORS(next http.Handler) http.Handler {
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Accept")
 		// 개발자 도구에서 게이트웨이 경유임을 구별할 수 있게 표시를 남긴다.
-		// 이 헤더가 없으면 REST 서버 응답과 완전히 동일해 구분이 불가능하다.
+		// 게이트웨이를 경유한 응답임을 쉽게 구분하도록 추가한다.
 		w.Header().Set("X-Served-By", "grpc-gateway")
 		w.Header().Set("Access-Control-Expose-Headers", "X-Served-By, Content-Length")
 

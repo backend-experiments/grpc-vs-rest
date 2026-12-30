@@ -102,7 +102,7 @@
   <body>
     <h1>gRPC vs REST 브라우저 관측</h1>
     <p class="sub">
-      개발자도구를 열고(Cmd+Option+I) <strong>Network</strong> 탭을 띄운 뒤 아래 버튼을 누른다. 같은
+      개발자 도구를 열고(Cmd+Option+I) <strong>Network</strong> 탭을 띄운 뒤 아래 버튼을 누른다. 같은
       데이터를 다섯 가지 방식으로 요청하므로 Size·Time·Content-Type 을 나란히 비교할 수 있다.
       아래 표는 개발자 도구 목록과 같은 순서로 쌓인다. 개발자 도구에서 Name 열 헤더를 우클릭해
       <code>Method</code> 를 체크하면 GET·POST·OPTIONS 가 열로 표시되어 대조가 쉽다.
@@ -154,8 +154,8 @@
         trailer 프레임(<code>0x80</code>)으로 옮겨 해결한다.
       </p>
       <p>
-        <strong>개발자 도구에 OPTIONS 요청이 섞여 보인다.</strong> 위 표에는 나타나지 않는 프리플라이트다.
-        1·2번 GET 은 단순 요청(simple request)이라 프리플라이트가 없지만, grpc-web 은
+        <strong>개발자 도구에 OPTIONS 요청이 섞여 보인다.</strong> 위 표에는 나타나지 않는 사전 요청이다.
+        1·2번 GET 은 단순 요청(simple request)이라 사전 요청이 없지만, grpc-web 은
         <code>Content-Type: application/grpc-web+proto</code> 가 단순 요청 허용 목록 밖이고
         <code>X-Grpc-Web</code> 이 커스텀 헤더라 브라우저가 OPTIONS 를 먼저 보낸다. 즉
         <strong>크로스 오리진에서 grpc-web 을 쓰면 Protobuf 크기 이득과 별개로 OPTIONS 왕복 비용이
@@ -173,7 +173,7 @@
       const currentSize = () => Number(document.getElementById('size').value || 0);
 
       // 개발자 도구 Network 목록과 순서를 맞추기 위해 아래로 쌓는다(append).
-      // 최신을 위로 올리면 개발자 도구과 순서가 반대가 되어 대조하기 어렵다.
+      // 최신을 위로 올리면 개발자 도구와 순서가 반대가 되어 대조하기 어렵다.
       let seq = 0;
 
       function addRow(r) {

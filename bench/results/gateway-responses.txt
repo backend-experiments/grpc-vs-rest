@@ -1,0 +1,90 @@
+== REST (:8081)
+HTTP/1.1 200 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Access-Control-Allow-Origin: *
+Content-Type: application/json
+Content-Length: 408
+Date: Wed, 30 Dec 2026 19:15:44 GMT
+
+{"profiles":[{"userId":"user-00000","nickname":"사용자00000","region":"지역A","trustScore":0,"verified":false,"joinedAt":1700000000000},{"userId":"user-00001","nickname":"사용자00001","region":"지역B","trustScore":1,"verified":false,"joinedAt":1700000001000},{"userId":"user-00002","nickname":"사용자00002","region":"지역C","trustScore":2,"verified":false,"joinedAt":1700000002000}],"total":3}
+== grpc-gateway (:8090)
+HTTP/1.1 200 OK
+Access-Control-Allow-Headers: Content-Type, Accept
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: X-Served-By, Content-Length
+Content-Type: application/json
+Grpc-Metadata-Content-Type: application/grpc
+Grpc-Metadata-Grpc-Accept-Encoding: gzip
+X-Served-By: grpc-gateway
+Date: Wed, 30 Dec 2026 19:15:44 GMT
+Content-Length: 432
+
+{"profiles":[{"userId":"user-00000", "nickname":"사용자00000", "region":"지역A", "trustScore":0, "verified":false, "joinedAt":"1700000000000"}, {"userId":"user-00001", "nickname":"사용자00001", "region":"지역B", "trustScore":1, "verified":false, "joinedAt":"1700000001000"}, {"userId":"user-00002", "nickname":"사용자00002", "region":"지역C", "trustScore":2, "verified":false, "joinedAt":"1700000002000"}], "total":3}
+== grpc-web, Go 프록시 (:8091)
+HTTP/1.1 200 OK
+Access-Control-Allow-Headers: content-type,x-grpc-web,grpc-timeout,x-user-agent
+Access-Control-Allow-Methods: POST, OPTIONS
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: grpc-status,grpc-message,x-served-by,content-length
+Access-Control-Max-Age: 1728000
+Content-Type: application/grpc-web+proto
+X-Served-By: grpc-web-proxy
+Date: Wed, 30 Dec 2026 19:15:44 GMT
+Content-Length: 170
+
+00000000: 0000 0000 900a 2c0a 0a75 7365 722d 3030  ......,..user-00
+00000010: 3030 3012 0eec 82ac ec9a a9ec 9e90 3030  000...........00
+00000020: 3030 301a 07ec a780 ec97 ad41 3080 d095  000........A0...
+00000030: ffbc 310a 2e0a 0a75 7365 722d 3030 3030  ..1....user-0000
+00000040: 3112 0eec 82ac ec9a a9ec 9e90 3030 3030  1...........0000
+00000050: 311a 07ec a780 ec97 ad42 2001 30e8 d795  1........B .0...
+00000060: ffbc 310a 2e0a 0a75 7365 722d 3030 3030  ..1....user-0000
+00000070: 3212 0eec 82ac ec9a a9ec 9e90 3030 3030  2...........0000
+00000080: 321a 07ec a780 ec97 ad43 2002 30d0 df95  2........C .0...
+00000090: ffbc 3110 0380 0000 0010 6772 7063 2d73  ..1.......grpc-s
+000000a0: 7461 7475 733a 2030 0d0a                 tatus: 0..
+== CORS 사전 요청, Go 프록시 (:8091)
+HTTP/1.1 204 No Content
+Access-Control-Allow-Headers: content-type,x-grpc-web,grpc-timeout,x-user-agent
+Access-Control-Allow-Methods: POST, OPTIONS
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: grpc-status,grpc-message,x-served-by,content-length
+Access-Control-Max-Age: 1728000
+Date: Wed, 30 Dec 2026 19:15:44 GMT
+
+== grpc-web, Envoy (:8092)
+HTTP/1.1 200 OK
+content-type: application/grpc-web+proto
+grpc-encoding: identity
+grpc-accept-encoding: gzip
+x-envoy-upstream-service-time: 2
+access-control-allow-origin: http://localhost:8000
+access-control-expose-headers: grpc-status,grpc-message
+date: Wed, 30 Dec 2026 19:15:44 GMT
+server: envoy
+transfer-encoding: chunked
+
+00000000: 0000 0000 900a 2c0a 0a75 7365 722d 3030  ......,..user-00
+00000010: 3030 3012 0eec 82ac ec9a a9ec 9e90 3030  000...........00
+00000020: 3030 301a 07ec a780 ec97 ad41 3080 d095  000........A0...
+00000030: ffbc 310a 2e0a 0a75 7365 722d 3030 3030  ..1....user-0000
+00000040: 3112 0eec 82ac ec9a a9ec 9e90 3030 3030  1...........0000
+00000050: 311a 07ec a780 ec97 ad42 2001 30e8 d795  1........B .0...
+00000060: ffbc 310a 2e0a 0a75 7365 722d 3030 3030  ..1....user-0000
+00000070: 3212 0eec 82ac ec9a a9ec 9e90 3030 3030  2...........0000
+00000080: 321a 07ec a780 ec97 ad43 2002 30d0 df95  2........C .0...
+00000090: ffbc 3110 0380 0000 000f 6772 7063 2d73  ..1.......grpc-s
+000000a0: 7461 7475 733a 300d 0a                   tatus:0..
+== CORS 사전 요청, Envoy (:8092)
+HTTP/1.1 200 OK
+access-control-allow-origin: http://localhost:8000
+access-control-allow-methods: POST
+access-control-allow-headers: content-type,x-grpc-web
+access-control-expose-headers: grpc-status,grpc-message
+date: Wed, 30 Dec 2026 19:15:44 GMT
+server: envoy
+content-length: 0
+

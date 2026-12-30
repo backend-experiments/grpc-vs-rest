@@ -1,0 +1,16 @@
+경로,응답 건수,본문(B),HTTP 헤더(B)
+REST,1,152,196
+grpc-gateway,1,160,418
+grpc-web (Go 프록시),1,74,422
+grpc-web base64 (Go 프록시),1,100,422
+grpc-web (Envoy),1,73,228
+REST,100,12886,203
+grpc-gateway,100,13686,425
+grpc-web (Go 프록시),100,4886,430
+grpc-web base64 (Go 프록시),100,6516,429
+grpc-web (Envoy),100,4885,228
+REST,1000,128636,203
+grpc-gateway,1000,136636,425
+grpc-web (Go 프록시),1000,48609,430
+grpc-web base64 (Go 프록시),1000,64812,429
+grpc-web (Envoy),1000,48608,228

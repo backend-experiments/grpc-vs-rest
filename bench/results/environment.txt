@@ -1,0 +1,7 @@
+CPU: Apple M2 Pro (논리 코어 12)
+메모리: 16 GB
+macOS: 26.5.1
+Java: OpenJDK Runtime Environment Corretto-21.0.3.9.1 (build 21.0.3+9-LTS)
+JVM 옵션: -Xms1g -Xmx1g
+k6: v1.7.1
+반복 3회, 측정 20초, 워밍업 10초

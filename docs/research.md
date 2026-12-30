@@ -6,9 +6,8 @@
 
 | 시점 | 사건 | 출처 |
 |---|---|---|
-| 2015 | Google 이 내부 RPC 프레임워크 Stubby 를 바탕으로 gRPC 공개 | [grpc.io](https://grpc.io) |
-| 2016 | 커뮤니티 스타터 `net.devh:grpc-spring-boot-starter` 공개 | [grpc-spring-boot-starter](https://github.com/yidongnan/grpc-spring-boot-starter) |
-| 2022 | Kubernetes 1.24 에서 gRPC 헬스 프로브 beta, 1.27 에서 정식 지원 | [Kubernetes 문서](https://kubernetes.io) |
+| 2015 | Google 이 내부 RPC 프레임워크 Stubby 를 바탕으로 gRPC 공개 | [gRPC Motivation and Design Principles](https://grpc.io/blog/principles/) |
+| 2022 | Kubernetes 1.24 에서 gRPC 헬스 프로브 beta, 1.27 에서 정식 지원 | [beta 공지](https://kubernetes.io/blog/2022/05/13/grpc-probes-now-in-beta/), [프로브 문서](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/) |
 | 2024-04 | 커뮤니티 스타터 3.1.0 릴리스 (Spring Boot 3.2.4 기준) | [grpc-spring 릴리스](https://github.com/grpc-ecosystem/grpc-spring/releases) |
 | 2024 | Kubernetes Gateway API v1.1 에서 `GRPCRoute` 정식 지원 | [Gateway API](https://gateway-api.sigs.k8s.io/reference/api-types/grpcroute/) |
 | 2025-05-13 | Spring gRPC 가 실험 프로젝트에서 정식 프로젝트로 승격 | [Spring gRPC Promoted!](https://spring.io/blog/2025/05/13/spring-grpc-promoted/) |
@@ -53,7 +52,7 @@ gRPC 는 호출 상태(`grpc-status` · `grpc-message`)를 응답 본문 뒤의 
 
 - **커넥션 재사용**: REST 의 keep-alive 를 끄면 REST 에만, 요청마다 gRPC 채널을 만들면 gRPC 에만 연결 비용이 반복됩니다.
 - **워밍업**: JVM 의 첫 호출에는 클래스 로딩과 JIT 컴파일 전 실행이 포함됩니다.
-- **응답 크기**: 응답이 작으면 직렬화 비용의 비중이 작아 차이가 드러나지 않습니다.
+- **응답 크기**: 응답이 작으면 직렬화 비용의 비중이 작아 차이가 작게 나타날 수 있습니다.
 - **DB 조회**: DB 왕복이 수 밀리초이면 전송 방식의 차이가 전체 지연에서 차지하는 비중이 작습니다.
 
 이 실험은 조건을 고정하고 조건별 수치를 따로 기록했습니다. 조건은 [method.md](method.md) 에 있습니다.

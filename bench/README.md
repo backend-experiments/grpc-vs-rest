@@ -1,6 +1,6 @@
 # 실행과 측정값 읽기
 
-이 문서는 실험을 어떻게 실행하고 측정값을 어떻게 읽는지 답합니다. 측정 조건을 정한 이유는 [docs/method.md](../docs/method.md) 에 있습니다.
+이 문서는 실험을 어떻게 실행하고 측정값을 어떻게 읽는지 답합니다. 측정 조건을 정한 이유는 [docs/method.md](../docs/method.md), 결과는 [docs/results.md](../docs/results.md) 에 있습니다.
 
 ## 준비
 
@@ -46,6 +46,7 @@ bench/measure.py connections --repeat 1 --duration 4 --warmup 2 --output /tmp/ch
 | `response-size.csv` · `connections.csv` | 실행마다 한 행. 문서의 표는 이 파일의 중앙값 |
 | `body-size.csv` | 경로와 응답 건수마다 본문 · HTTP 헤더의 바이트 수 |
 | `<비교>_<전송 방식>_<스레드 모델>_size<건수>_..._run<반복>.json` | k6 가 출력한 요약 |
+| `gateway-responses.txt` | 게이트웨이와 프록시의 응답 헤더 · 본문. curl 로 받아 저장 |
 | `environment.txt` | 머신 · Java · k6 버전, 측정 시간 |
 
 ## 브라우저 관측
