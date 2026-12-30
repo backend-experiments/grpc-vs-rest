@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: identity-server
+  grpc:
+    client:
+      channel:
+        profile:
+          # localhost 는 IPv4 · IPv6 주소 2개로 해석돼 커넥션이 2개 열린다. 1개로 고정하려고 IPv4 주소를 쓴다.
+          target: static://127.0.0.1:9090
+
+server:
+  port: 8080
+  tomcat:
+    threads:
+      # 부하 도구의 최대 동시 요청 400건보다 크게 두어, 커넥션을 제한할 때 스레드가 먼저 부족해지지 않게 한다.
+      max: 500
+
+profile:
+  rest:
+    base-url: http://127.0.0.1:8081
+    # 응답 크기 비교의 동시 요청 50건의 2배. 이 비교에서는 커넥션이 부족하지 않다.
+    max-connections: ${REST_MAX_CONNECTIONS:100}

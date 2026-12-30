@@ -1,0 +1,8 @@
+.gradle/
+build/
+.idea/
+.run/
+.DS_Store
+gateway/bin/
+gateway/gen/
+__pycache__/

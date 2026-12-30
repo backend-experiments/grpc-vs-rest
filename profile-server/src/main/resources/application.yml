@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: profile-server
+  threads:
+    virtual:
+      enabled: ${VIRTUAL_THREADS:false}
+  grpc:
+    server:
+      port: 9090
+
+server:
+  port: 8081
+  tomcat:
+    # 기본값은 요청 100건마다 커넥션을 닫는다. gRPC 는 커넥션을 계속 재사용하므로 REST 도 닫지 않게 맞춘다.
+    max-keep-alive-requests: -1
