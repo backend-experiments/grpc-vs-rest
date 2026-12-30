@@ -3,9 +3,11 @@
 
   bench/measure.py response-size   응답 크기 비교
   bench/measure.py connections     커넥션 제한 비교
+  bench/measure.py all             위의 두 비교를 반복마다 번갈아 측정
   bench/measure.py body-size       직렬화 크기 비교 (run-all.sh 로 전체 구성을 먼저 실행)
 
-옵션: --repeat 반복 횟수, --duration 측정 시간(초), --warmup 워밍업 시간(초), --output 저장할 디렉토리
+서로 비교하는 조건을 한 묶음으로 연달아 측정하고, 묶음이 끝날 때마다 결과를 저장한다. 중단한 뒤 같은 명령을
+실행하면 저장된 묶음을 건너뛰고 이어서 측정한다. --until 을 지정하면 그 시각까지 끝낼 수 없는 묶음은 시작하지 않는다.
 """
 
 import argparse
@@ -14,10 +16,12 @@ import csv
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
 import urllib.request
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,8 +45,14 @@ CONNECTION_CONDITIONS = [
     for transport, connections in (("rest", 1), ("rest", 4), ("grpc", 1))
 ]
 
+CONDITIONS = {"response-size": RESPONSE_SIZE_CONDITIONS, "connections": CONNECTION_CONDITIONS}
+COMPARISON_NAMES = {"response-size": "응답 크기 비교", "connections": "커넥션 제한 비교"}
+
+# 서버 2대를 시작하고 종료하는 시간(초). 마감 시각까지 끝낼 수 있는지 어림할 때만 사용한다.
+SERVER_RESTART_SECONDS = 15
+
 COLUMNS = [
-    "비교", "반복", "전송 방식", "스레드 모델", "응답 건수", "커넥션 상한", "목표 요청률(req/s)",
+    "측정 시작", "비교", "반복", "전송 방식", "스레드 모델", "응답 건수", "커넥션 상한", "목표 요청률(req/s)",
     "처리량(req/s)", "업스트림 지연 p50(µs)", "업스트림 지연 p95(µs)", "업스트림 지연 max(µs)",
     "요청 수", "실패한 요청", "처리하지 못한 요청",
     "TCP 커넥션", "요청 처리 스레드", "이벤트 루프 스레드",
@@ -71,7 +81,11 @@ class Server:
                 [f"{java_home()}/bin/java", *JVM_OPTIONS, "-jar", str(jar)],
                 env={**os.environ, **environment}, stdout=output, stderr=subprocess.STDOUT)
         self.pid = self.process.pid
-        self.wait_until_ready(name, port)
+        try:
+            self.wait_until_ready(name, port)
+        except BaseException:
+            self.stop()
+            raise
 
     def wait_until_ready(self, name, port):
         deadline = time.monotonic() + 60
@@ -83,7 +97,6 @@ class Server:
                 if self.process.poll() is not None:
                     break
                 time.sleep(0.3)
-        self.stop()
         sys.exit(f"{name} 를 시작하지 못했습니다. .run/{name}.log 를 확인합니다.")
 
     def stop(self):
@@ -129,11 +142,12 @@ def run_k6(condition, duration, summary=None, warmup=False):
 
 
 def measure(comparison, condition, repeat, options, output):
+    started_at = datetime.now().isoformat(sep=" ", timespec="seconds")
     system_load = os.getloadavg()[0]
     connections = condition.get("connections")
     profile = Server("profile-server", REST_PORT,
                      {"VIRTUAL_THREADS": str(condition["threads"] == "virtual").lower()})
-    identity = None
+    identity = load = None
     try:
         identity = Server("identity-server", IDENTITY_PORT,
                           {"REST_MAX_CONNECTIONS": str(connections)} if connections else {})
@@ -152,6 +166,8 @@ def measure(comparison, condition, repeat, options, output):
         load.wait()
         cpu_after = profile.cpu_seconds(), identity.cpu_seconds()
     finally:
+        if load and load.poll() is None:
+            load.kill()
         if identity:
             identity.stop()
         profile.stop()
@@ -165,7 +181,7 @@ def measure(comparison, condition, repeat, options, output):
     }.get((condition["transport"], condition["threads"]), "ForkJoinPool-1-worker-")
     cpu = [after - before for before, after in zip(cpu_before, cpu_after)]
     return [
-        {"response-size": "응답 크기 비교", "connections": "커넥션 제한 비교"}[comparison], repeat,
+        started_at, COMPARISON_NAMES[comparison], repeat,
         {"rest": "REST", "grpc": "gRPC"}[condition["transport"]],
         {"platform": "플랫폼 스레드", "virtual": "가상 스레드"}[condition["threads"]],
         condition["size"], connections or "제한 없음", condition.get("rate", "해당 없음"),
@@ -180,20 +196,50 @@ def measure(comparison, condition, repeat, options, output):
     ]
 
 
-def measure_comparison(comparison, conditions, options):
-    output = options.output
-    output.mkdir(parents=True, exist_ok=True)
-    with (output / f"{comparison}.csv").open("w", newline="") as file:
-        writer = csv.writer(file, lineterminator="\n")
-        writer.writerow(COLUMNS)
-        for repeat in range(1, options.repeat + 1):
-            # 측정 순서의 영향이 한 조건에 몰리지 않도록 반복마다 시작 조건을 바꾼다.
-            shift = (repeat - 1) * len(conditions) // options.repeat
-            for condition in conditions[shift:] + conditions[:shift]:
-                row = measure(comparison, condition, repeat, options, output)
-                writer.writerow(row)
-                file.flush()
-                print(time.strftime("%H:%M:%S"), *row, flush=True)
+def bundles(comparisons, repeats):
+    """서로 비교하는 조건의 묶음을 측정할 순서대로 만든다. 응답 크기나 목표 요청률이 같은 조건이 한 묶음이다."""
+    for repeat in range(1, repeats + 1):
+        for comparison in comparisons:
+            key = "size" if comparison == "response-size" else "rate"
+            for value in sorted({condition[key] for condition in CONDITIONS[comparison]}):
+                conditions = [c for c in CONDITIONS[comparison] if c[key] == value]
+                # 측정 순서의 영향이 한 조건에 몰리지 않도록 반복마다 시작 조건을 바꾼다.
+                shift = (repeat - 1) % len(conditions)
+                yield comparison, repeat, value, conditions[shift:] + conditions[:shift]
+
+
+def saved_bundles(path):
+    if not path.exists():
+        return set()
+    with path.open(newline="") as file:
+        return {(int(row["반복"]), int(row["응답 건수"]) if row["목표 요청률(req/s)"] == "해당 없음"
+                 else int(row["목표 요청률(req/s)"])) for row in csv.DictReader(file)}
+
+
+def measure_comparisons(comparisons, options):
+    for comparison, repeat, value, conditions in bundles(comparisons, options.repeat):
+        path = options.output / f"{comparison}.csv"
+        name = f"{COMPARISON_NAMES[comparison]} 반복 {repeat} ({value})"
+        if (repeat, value) in saved_bundles(path):
+            print(f"건너뜀: {name}", flush=True)
+            continue
+        expected = len(conditions) * (options.warmup + options.duration + SERVER_RESTART_SECONDS)
+        if options.until and time.time() + expected > options.until.timestamp():
+            print(f"마감 시각까지 끝낼 수 없어 종료합니다. 다음 묶음: {name}", flush=True)
+            return
+        rows = []
+        for condition in conditions:
+            rows.append(measure(comparison, condition, repeat, options, options.output))
+            print(*rows[-1], flush=True)
+        # 묶음의 모든 조건을 측정한 뒤에만 저장한다. 중단된 묶음은 다음 실행에서 처음부터 다시 측정한다.
+        is_new = not path.exists()
+        with path.open("a", newline="") as file:
+            writer = csv.writer(file, lineterminator="\n")
+            if is_new:
+                writer.writerow(COLUMNS)
+            writer.writerows(rows)
+        print(f"저장됨: {name}", flush=True)
+    print("모든 묶음을 측정했습니다.", flush=True)
 
 
 def measure_body_size(options):
@@ -251,25 +297,28 @@ def write_environment(options):
         f"반복 {options.repeat}회, 측정 {options.duration}초, 워밍업 {options.warmup}초",
     ]
     options.output.mkdir(parents=True, exist_ok=True)
-    (options.output / "environment.txt").write_text("\n".join(lines) + "\n")
+    path, text = options.output / "environment.txt", "\n".join(lines) + "\n"
+    if path.exists() and path.read_text() != text:
+        sys.exit(f"{path} 와 측정 환경이 다릅니다. 이어서 측정하지 않습니다.\n{text}")
+    path.write_text(text)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("comparison", choices=["response-size", "connections", "body-size"])
-    parser.add_argument("--repeat", type=int, default=3)
-    parser.add_argument("--duration", type=int, default=20)
-    parser.add_argument("--warmup", type=int, default=10)
-    parser.add_argument("--output", type=Path, default=ROOT / "bench" / "results")
+    parser.add_argument("comparison", choices=["response-size", "connections", "all", "body-size"])
+    parser.add_argument("--repeat", type=int, default=3, help="반복 횟수")
+    parser.add_argument("--duration", type=int, default=20, help="측정 시간(초)")
+    parser.add_argument("--warmup", type=int, default=10, help="워밍업 시간(초)")
+    parser.add_argument("--output", type=Path, default=ROOT / "bench" / "results", help="저장할 디렉토리")
+    parser.add_argument("--until", type=datetime.fromisoformat, help="마감 시각 (예: 2027-01-01T06:30)")
     options = parser.parse_args()
     if options.comparison == "body-size":
         measure_body_size(options)
         return
+    # 종료 신호를 받아도 실행한 서버와 부하 도구를 정리한다.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit("종료 신호를 받아 측정을 중단합니다."))
     write_environment(options)
-    measure_comparison(
-        options.comparison,
-        RESPONSE_SIZE_CONDITIONS if options.comparison == "response-size" else CONNECTION_CONDITIONS,
-        options)
+    measure_comparisons(list(CONDITIONS) if options.comparison == "all" else [options.comparison], options)
 
 
 if __name__ == "__main__":
